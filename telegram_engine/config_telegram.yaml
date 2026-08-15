@@ -1,0 +1,105 @@
+# ============================================================================
+# Motor Telegram — config PRÓPRIA
+# ============================================================================
+# Este motor é uma SEGUNDA ESTRATÉGIA, separada do pipeline ICT. Não lê nem
+# escreve no config.yaml principal, não compartilha magic, não compartilha
+# limite de risco. A separação é o que torna a medição possível.
+#
+# Decisões do operador (07/08/2026):
+#   - entrada A MERCADO no instante do sinal
+#   - SL e TP vêm do sinal (sem gestão ativa nossa)
+#   - SEM teto de posições simultâneas
+#   - whitelist de pares independente da do ICT
+# ============================================================================
+
+enabled: true
+
+# --- Identidade no MT5 -------------------------------------------------------
+# ⚠️ MAGIC DIFERENTE do motor ICT (123456). É por ele que:
+#   - o exit_war_room IGNORA estas posições (ele filtra pelo magic dele)
+#   - o P&L sai separado no MT5, sem precisar reconciliar nada
+#   - o Learning Ledger consegue comparar os dois motores lado a lado
+# NUNCA igualar ao magic do ICT.
+magic_number: 778899
+order_comment: "TG"          # prefixo do comentário da ordem
+
+# --- Risco -------------------------------------------------------------------
+risco:
+  lot_fixo: 0.1             # comece pequeno: o edge medido ainda é ~0
+  max_perda_dia_usd: 100.0   # para o motor no dia ao atingir (0 = sem limite)
+  # Sem teto de posições simultâneas, por decisão do operador.
+  # ⚠️ Consequência conhecida: os canais emitem em vários pares ao mesmo tempo
+  # e o estudo do fator USD mostrou 70,5% de variância comum entre pares —
+  # posições "diferentes" podem ser a mesma aposta multiplicada.
+  max_posicoes_simultaneas: 0   # 0 = ilimitado
+
+# --- Execução ----------------------------------------------------------------
+execucao:
+  entrada: mercado           # mercado | limite  (operador escolheu: mercado)
+  desvio_maximo_points: 20   # slippage tolerada
+  usar_tp: primeiro          # primeiro | ultimo  (multi-TP: qual vira TP da ordem)
+  # Stale-guard: se o preço já passou do SL quando o sinal chega, o trade
+  # nasceria perdido. Descarta. Mesmo princípio do TR-27.7 do motor ICT.
+  stale_guard: true
+  # Distância máxima entre o `entry` publicado e o preço atual. Os autores
+  # publicam NÍVEIS, não a cotação — medido no backtest, a diferença corrói o
+  # RR (AUDJPY: +0,30R obtido contra +1,5R teórico). 0 = sem limite.
+  max_drift_do_entry_pips: 15
+
+# --- Filtros -----------------------------------------------------------------
+# Os filtros ICT (pd_gate, liquidity_run, d1_bias, ict_cliff, premium_discount)
+# NÃO se aplicam: o sinal chega pronto, sem contexto ICT. Ficam só os que
+# protegem de se machucar, não os que codificam nossa leitura de mercado.
+filtros:
+  news_embargo: true         # não entrar durante release
+  end_of_day_cutoff: false   # os canais emitem a qualquer hora
+  rr_minimo: 0.0             # 0 = aceita o RR do sinal (decisão do operador)
+  # v8.25.2 — só ENTRA quando o autor mandou entry + SL + TP. Estimar qualquer
+  # um dos três é nossa aposta sobre a intenção de outra pessoa.
+  # O sinal incompleto continua sendo parseado e registrado em ordens_*.jsonl
+  # com motivo `sinal_incompleto` — de propósito, para medir depois o que
+  # deixamos de operar. ROLLBACK: false (volta ao `rejeitar_sl_estimado`).
+  exigir_sinal_completo: true
+  rejeitar_sl_estimado: true  # legado; só vale se exigir_sinal_completo=false
+
+# --- Pares -------------------------------------------------------------------
+# Lista PRÓPRIA — independente do `symbols` do config ICT.
+# ⚠️ XAUUSD e XAGUSD estão FORA: spread medido de 41 pips (ouro) contra alvos
+# de 8-30 pips. O custo de entrada supera o alvo. Reativar só com evidência.
+simbolos_permitidos:
+  - EURUSD
+  - GBPUSD
+  - USDCAD
+  - USDCHF
+  - NZDUSD
+  - USDJPY
+  - AUDUSD
+  - AUDJPY
+  - EURAUD
+  - CHFJPY
+  - EURNZD
+  - GBPJPY
+  - EURJPY
+  - AUDNZD
+  - AUDCAD
+  - CADJPY
+  - GBPAUD
+  - GBPCAD
+  - GBPCHF
+  - EURGBP
+  - EURCAD
+  - EURCHF
+  - NZDCAD
+  - NZDCHF
+  - AUDCHF
+  - CADCHF
+
+# --- Canais ------------------------------------------------------------------
+canais:
+  - anabelsignals
+  - elitetrading_signals
+
+# --- Observabilidade ---------------------------------------------------------
+log:
+  dir: data/telegram          # sinais_*.jsonl, rejeitados_*.jsonl, ordens_*.jsonl
+  terminal_log: true

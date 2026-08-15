@@ -1,0 +1,30 @@
+# ⚠️ SEGREDOS — nunca versionar
+.env
+*.session
+*.session-journal
+telegram_engine/data/*.session*
+
+# Dados de runtime (sinais, ordens, rejeições)
+telegram_engine/data/*.jsonl
+telegram_engine/data/*.csv
+telegram_engine/data/screenshots/
+data/terminal_logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# MQL5 compilado
+*.ex5
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

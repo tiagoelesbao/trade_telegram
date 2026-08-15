@@ -1,0 +1,9 @@
+# Versoes fixadas nas que rodam em producao hoje (2026-08-15, Python 3.13.0).
+# Se subir alguma, rode os audits antes de operar ao vivo:
+#   python -m telegram_engine.sim_telegram_parser
+#   python -m telegram_engine.sim_v8251_resiliencia
+
+Telethon==1.44.0        # Client API — le canais de terceiros (Bot API nao le)
+MetaTrader5==5.0.5735   # ⚠️ so funciona em WINDOWS
+PyYAML==6.0.3
+python-dotenv==1.2.2
